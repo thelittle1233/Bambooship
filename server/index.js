@@ -17,11 +17,6 @@ import {
   StoreError,
 } from './store.js';
 import {
-  GEMINI_MODEL,
-  isGeminiConfigured,
-  specifyBambooProject,
-} from './gemini.js';
-import {
   verifyCredentials,
   createSessionToken,
   verifySessionToken,
@@ -44,50 +39,6 @@ app.use(express.json());
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'kulm-bamboo-api' });
 });
-
-app.get('/api/ai/status', (_req, res) => {
-  res.json({
-    configured: isGeminiConfigured(),
-    model: GEMINI_MODEL,
-  });
-});
-
-app.post(
-  '/api/ai/specify',
-  asyncHandler(async (req, res) => {
-    const { brief, climate, projectScale, previousInteractionId } = req.body || {};
-    if (!brief || typeof brief !== 'string' || brief.trim().length < 8) {
-      return res.status(400).json({
-        error:
-          'Please enter a project brief (at least 8 characters) describing your build or bamboo requirements.',
-      });
-    }
-
-    try {
-      const products = await listProducts({ includeInactive: false });
-      const spec = await specifyBambooProject({
-        brief,
-        climate,
-        projectScale,
-        previousInteractionId,
-        products,
-      });
-      res.json(spec);
-    } catch (err) {
-      if (err instanceof StoreError) {
-        throw err;
-      }
-      const status = err.statusCode || err.status || 500;
-      console.error('Gemini specifier error:', err?.message || err);
-      res.status(status >= 400 && status < 600 ? status : 500).json({
-        error:
-          status < 500
-            ? err?.message || 'Unable to generate specification with Gemini API.'
-            : 'Unable to generate specification with Gemini API.',
-      });
-    }
-  })
-);
 
 app.get('/api/admin/session', (req, res) => {
   const token = extractToken(req);

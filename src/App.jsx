@@ -6,7 +6,6 @@ import CatalogSection from './components/CatalogSection';
 import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import OrderTracker from './components/OrderTracker';
-import ProjectSpecifier from './components/ProjectSpecifier';
 import AdminPortal from './components/AdminPortal';
 import { api, resolveTierPrice } from './api';
 
@@ -120,30 +119,6 @@ export default function App() {
     }
   }
 
-  function handleAddSpecToCart(items) {
-    if (!Array.isArray(items) || items.length === 0) return;
-    setCart((prev) => {
-      let next = [...prev];
-      for (const item of items) {
-        const itemKey = `${item.productId}-${item.length}-${item.treatment}`;
-        const existingIdx = next.findIndex(
-          (c) => `${c.productId}-${c.length}-${c.treatment}` === itemKey
-        );
-        if (existingIdx !== -1) {
-          const existing = next[existingIdx];
-          next[existingIdx] = {
-            ...existing,
-            quantity: Math.min(existing.stock, existing.quantity + item.quantity),
-          };
-        } else {
-          next.push(item);
-        }
-      }
-      return next;
-    });
-    setIsCartOpen(true);
-  }
-
   function handleUpdateQty(key, nextQty) {
     setCart((prev) =>
       prev.map((c) =>
@@ -203,28 +178,11 @@ export default function App() {
                       .getElementById('catalog-section')
                       ?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  onOpenSpecifier={() => setActiveView('specifier')}
                   onOpenTracker={() => setActiveView('tracker')}
                 />
                 <CatalogSection
                   products={products}
                   onSelectProduct={(p) => setSelectedProduct(p)}
-                />
-              </motion.div>
-            )}
-
-            {activeView === 'specifier' && (
-              <motion.div
-                key="view-specifier"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
-              >
-                <ProjectSpecifier
-                  onAddLotToCart={handleAddToCart}
-                  onAddAllToCart={handleAddSpecToCart}
-                  onBrowseCatalog={() => setActiveView('store')}
                 />
               </motion.div>
             )}
@@ -259,9 +217,6 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-5 text-xs text-ink/65">
             <button onClick={() => setActiveView('store')} className="hover:text-ink">
               Species Catalog
-            </button>
-            <button onClick={() => setActiveView('specifier')} className="hover:text-ink">
-              AI Specifier
             </button>
             <button onClick={() => setActiveView('tracker')} className="hover:text-ink">
               Order Tracker

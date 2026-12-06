@@ -1,11 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShoppingBag, Search, Sparkles } from 'lucide-react';
+import { ShoppingBag, Search } from 'lucide-react';
 import { formatCurrency } from '../api';
 
 const NAV_TABS = [
   { id: 'store', label: 'Species Catalog' },
-  { id: 'specifier', label: 'AI Specifier' },
   { id: 'tracker', label: 'Order Tracker' },
 ];
 
@@ -62,7 +61,6 @@ export default function Navbar({
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
-                  {tab.id === 'specifier' && <Sparkles className="h-3.5 w-3.5 text-[#3E5641]" />}
                   {tab.id === 'tracker' && <Search className="h-3.5 w-3.5" />}
                   {tab.label}
                 </span>
@@ -85,7 +83,7 @@ export default function Navbar({
                     : 'bg-[#ECE8DD] text-ink/70'
                 }`}
               >
-                {tab.id === 'store' ? 'Catalog' : tab.id === 'specifier' ? 'AI Spec' : 'Track'}
+                {tab.id === 'store' ? 'Catalog' : 'Track Order'}
               </button>
             ))}
           </div>
