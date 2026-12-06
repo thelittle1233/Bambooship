@@ -46,6 +46,13 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
   adminLogout: () => request('/admin/logout', { method: 'POST' }),
+
+  getAiStatus: () => request('/ai/status'),
+  specifyProject: (payload) =>
+    request('/ai/specify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export function resolveTierPrice(product, quantity) {

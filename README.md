@@ -11,8 +11,12 @@ npm start
 ```
 
 Open **http://localhost:3001** in your browser:
-- **Public Storefront (`/`)**: Browse bamboo varieties by category, configure lengths/treatments/volume tiers, place wholesale orders, and track orders by Reference ID.
+- **Public Storefront (`/`)**: Browse bamboo varieties by category, configure lengths/treatments/volume tiers, generate an AI-assisted Bill of Materials with the **AI Specifier** (`gemini-4-hydrogen`), place wholesale orders, and track orders by Reference ID.
 - **Admin Login & Approval Portal (`/admin`)**: Navigate to `http://localhost:3001/admin` and sign in to approve/decline/dispatch orders, record grower bamboo purchases, and manage catalog stock.
+
+## Gemini API Configuration
+
+To enable the **AI Project Specifier** (`POST /api/ai/specify` powered by `@google/genai` and `gemini-4-hydrogen`), set `GEMINI_API_KEY` in `.env.local` or your environment before starting the server. See `.env.example`.
 
 ## Default Admin Credentials
 

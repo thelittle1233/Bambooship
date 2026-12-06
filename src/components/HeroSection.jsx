@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownRight, CheckCircle2, Layers, Truck } from 'lucide-react';
+import { ArrowDownRight, CheckCircle2, Layers, Truck, Sparkles } from 'lucide-react';
 
 export default function HeroSection({
   totalCulmsReady,
   speciesCount,
   onBrowseCatalog,
+  onOpenSpecifier,
   onOpenTracker,
 }) {
   return (
@@ -57,6 +58,14 @@ export default function HeroSection({
               >
                 <span>Browse Bamboo Catalog</span>
                 <ArrowDownRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
+              </button>
+
+              <button
+                onClick={onOpenSpecifier}
+                className="inline-flex items-center gap-2 rounded-full border border-[#3E5641]/30 bg-[#3E5641]/10 px-5 py-3.5 text-sm font-medium text-[#2A3D2C] transition-colors hover:border-[#3E5641] hover:bg-[#3E5641] hover:text-[#F6F4EE]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>AI Project Specifier</span>
               </button>
 
               <button

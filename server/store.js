@@ -1,11 +1,5 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.join(__dirname, 'data');
-const STORE_PATH = path.join(DATA_DIR, 'store.json');
+import crypto from 'crypto';
+import { getSupabaseAdmin } from './supabase.js';
 
 const CATEGORY_IMAGE_MAP = {
   'Structural & Framing': '/images/cat-structural-moso.jpg',
@@ -28,434 +22,445 @@ const PRODUCT_IMAGE_MAP = {
 
 export function resolveProductImage(product) {
   if (product?.image) return product.image;
-  return PRODUCT_IMAGE_MAP[product?.id] || CATEGORY_IMAGE_MAP[product?.category] || '/images/cat-structural-moso.jpg';
-}
-
-const INITIAL_DATA = {
-  products: [
-    {
-      id: 'moso-structural',
-      sku: 'KLM-MOS-01',
-      name: 'Moso Structural Culms',
-      botanicalName: 'Phyllostachys edulis',
-      category: 'Structural & Framing',
-      origin: 'Anji Highland Cooperatives',
-      diameterRange: '80 – 110 mm',
-      wallThickness: '10 – 14 mm',
-      moistureContent: '11% – 13% Kiln',
-      lengths: ['3.0m', '6.0m', '8.0m'],
-      treatments: ['Borate Pressure-Treated', 'Kiln-Dried Natural', 'Raw Seasoned'],
-      unit: 'pole',
-      moq: 25,
-      stock: 1450,
-      grade: 'Grade-A Structural',
-      colorway: 'golden-honey',
-      image: '/images/cat-structural-moso.jpg',
-      description:
-        'Thick-walled commercial timber bamboo harvested at 5-year maturity. Straight grain with high compressive load capacity for roof trusses, pavilions, and architectural framing.',
-      tiers: [
-        { min: 25, label: 'Lot (25+)', price: 18.5 },
-        { min: 100, label: 'Pallet (100+)', price: 15.8 },
-        { min: 500, label: 'Container (500+)', price: 13.4 },
-      ],
-      active: true,
-    },
-    {
-      id: 'guadua-heavy',
-      sku: 'KLM-GUA-02',
-      name: 'Guadua Heavy Timber Poles',
-      botanicalName: 'Guadua angustifolia',
-      category: 'Structural & Framing',
-      origin: 'Cauca River Valley Guild',
-      diameterRange: '100 – 140 mm',
-      wallThickness: '14 – 20 mm',
-      moistureContent: '12% – 14% Cured',
-      lengths: ['4.0m', '6.0m', '9.0m'],
-      treatments: ['Borax-Boric Dip', 'Smoke-Cured', 'Kiln-Dried'],
-      unit: 'pole',
-      moq: 20,
-      stock: 880,
-      grade: 'Heavy Load-Bearing',
-      colorway: 'olive-amber',
-      image: '/images/cat-structural-guadua.jpg',
-      description:
-        'Known globally as vegetable steel. Exceptional tensile-to-weight ratio with dense nodal diaphragms, graded specifically for bridge decking, resorts, and multi-story frames.',
-      tiers: [
-        { min: 20, label: 'Lot (20+)', price: 26.0 },
-        { min: 100, label: 'Pallet (100+)', price: 22.5 },
-        { min: 400, label: 'Bulk (400+)', price: 19.2 },
-      ],
-      active: true,
-    },
-    {
-      id: 'asper-giant',
-      sku: 'KLM-ASP-03',
-      name: 'Giant Asper Pavilion Poles',
-      botanicalName: 'Dendrocalamus asper',
-      category: 'Structural & Framing',
-      origin: 'Upland Grower Collective',
-      diameterRange: '120 – 160 mm',
-      wallThickness: '16 – 22 mm',
-      moistureContent: '13% Seasoned',
-      lengths: ['6.0m', '8.0m', '10.0m'],
-      treatments: ['Borate Pressure-Treated', 'Kiln-Dried'],
-      unit: 'pole',
-      moq: 15,
-      stock: 620,
-      grade: 'Pavilion Span',
-      colorway: 'deep-moss',
-      image: '/images/cat-structural-asper.jpg',
-      description:
-        'Large-caliber primary structural columns sourced from mature clumping groves. Uniform taper across 8–10m spans for hospitality structures and civic canopies.',
-      tiers: [
-        { min: 15, label: 'Lot (15+)', price: 32.0 },
-        { min: 75, label: 'Pallet (75+)', price: 28.0 },
-        { min: 250, label: 'Bulk (250+)', price: 24.5 },
-      ],
-      active: true,
-    },
-    {
-      id: 'kuro-black',
-      sku: 'KLM-KUR-04',
-      name: 'Kuro Black Specimen Culms',
-      botanicalName: 'Phyllostachys nigra',
-      category: 'Interior & Architectural',
-      origin: 'Smallholder Heritage Farms',
-      diameterRange: '35 – 55 mm',
-      wallThickness: '5 – 7 mm',
-      moistureContent: '10% Studio-Dry',
-      lengths: ['2.4m', '3.6m', '4.8m'],
-      treatments: ['UV Matte Seal', 'Heat-Cured Natural'],
-      unit: 'pole',
-      moq: 30,
-      stock: 1120,
-      grade: 'Select Architectural',
-      colorway: 'obsidian-char',
-      image: '/images/cat-interior-black.jpg',
-      description:
-        'Naturally obsidian-patinated culms cured in shaded drying racks to preserve deep espresso-charcoal luster. Prized for acoustic baffles, interior partitions, and hotel screens.',
-      tiers: [
-        { min: 30, label: 'Lot (30+)', price: 14.0 },
-        { min: 150, label: 'Pallet (150+)', price: 11.8 },
-        { min: 500, label: 'Bulk (500+)', price: 9.9 },
-      ],
-      active: true,
-    },
-    {
-      id: 'tonkin-cane',
-      sku: 'KLM-TON-05',
-      name: 'Tonkin High-Tensile Cane',
-      botanicalName: 'Pseudosasa amabilis',
-      category: 'Scaffolding & Agro',
-      origin: 'Pearl Basin Smallholders',
-      diameterRange: '28 – 42 mm',
-      wallThickness: '5 – 8 mm',
-      moistureContent: '14% Air-Seasoned',
-      lengths: ['3.0m', '4.5m', '6.0m'],
-      treatments: ['Air-Seasoned', 'Borate Dip'],
-      unit: 'pole',
-      moq: 50,
-      stock: 3800,
-      grade: 'Scaffolding & Agro',
-      colorway: 'straw-cane',
-      image: '/images/cat-scaffolding-tonkin.jpg',
-      description:
-        'Exceptionally straight, high-fiber cane with low node protrusion. Supplied in high-volume uniform bundles to agricultural agencies, nurseries, and scaffolding contractors.',
-      tiers: [
-        { min: 50, label: 'Bundle (50+)', price: 6.8 },
-        { min: 250, label: 'Crate (250+)', price: 5.6 },
-        { min: 1000, label: 'Fleet (1000+)', price: 4.5 },
-      ],
-      active: true,
-    },
-    {
-      id: 'woven-panels',
-      sku: 'KLM-PNL-06',
-      name: 'Carbonized Woven Acoustic Panels',
-      botanicalName: 'Moso Strand & Veneer',
-      category: 'Panels & Slats',
-      origin: 'Regional Mill Cooperative',
-      diameterRange: '1220 × 2440 mm',
-      wallThickness: '8 mm / 12 mm',
-      moistureContent: '9% Precision-Pressed',
-      lengths: ['2.44m Sheet'],
-      treatments: ['Carbonized Matte', 'Class-B Fire Retardant'],
-      unit: 'sheet',
-      moq: 10,
-      stock: 440,
-      grade: 'Acoustic Interior',
-      colorway: 'roasted-caramel',
-      image: '/images/cat-panels-woven.jpg',
-      description:
-        'Cross-laminated woven bamboo veneer sheets milled to architectural tolerance. Ready for CNC joinery, ceiling coffers, commercial wall linings, and cabinetry.',
-      tiers: [
-        { min: 10, label: 'Pack (10+)', price: 64.0 },
-        { min: 50, label: 'Crate (50+)', price: 55.0 },
-        { min: 200, label: 'Container (200+)', price: 48.0 },
-      ],
-      active: true,
-    },
-    {
-      id: 'tulda-slats',
-      sku: 'KLM-TUL-07',
-      name: 'Precision Split Louver Slats',
-      botanicalName: 'Bambusa tulda',
-      category: 'Panels & Slats',
-      origin: 'Delta & Assam Growers',
-      diameterRange: '38 – 45 mm width',
-      wallThickness: '7 mm milled',
-      moistureContent: '11% Kiln-Dried',
-      lengths: ['2.0m', '3.0m'],
-      treatments: ['Kiln-Dried', 'Exterior Oil Seal'],
-      unit: 'bundle (10 slats)',
-      moq: 20,
-      stock: 2600,
-      grade: 'Exterior Cladding',
-      colorway: 'warm-ochre',
-      image: '/images/cat-panels-slats.jpg',
-      description:
-        'Precision-planed exterior bamboo slats packaged in matched 10-piece bundles. Engineered for facade sun-shading louvers, privacy fencing, and pergola roofs.',
-      tiers: [
-        { min: 20, label: 'Lot (20+)', price: 21.0 },
-        { min: 100, label: 'Pallet (100+)', price: 18.2 },
-        { min: 400, label: 'Bulk (400+)', price: 15.5 },
-      ],
-      active: true,
-    },
-    {
-      id: 'vulgaris-craft',
-      sku: 'KLM-VUL-08',
-      name: 'Joinery & Furniture Cane',
-      botanicalName: 'Bambusa vulgaris',
-      category: 'Craft & Furniture',
-      origin: 'Village Craft Co-ops',
-      diameterRange: '45 – 70 mm',
-      wallThickness: '7 – 10 mm',
-      moistureContent: '12% Seasoned',
-      lengths: ['2.5m', '4.0m'],
-      treatments: ['Bleached Natural', 'Smoke-Toned', 'Raw Green'],
-      unit: 'pole',
-      moq: 30,
-      stock: 1950,
-      grade: 'Joinery & Bendable',
-      colorway: 'sand-bamboo',
-      image: '/images/cat-craft-vulgaris.jpg',
-      description:
-        'Flexible, clean-skin culms selected for steam-bending, hospitality furniture fabrication, lighting fixtures, and custom artisan fabrication workshops.',
-      tiers: [
-        { min: 30, label: 'Lot (30+)', price: 9.5 },
-        { min: 150, label: 'Pallet (150+)', price: 8.1 },
-        { min: 600, label: 'Bulk (600+)', price: 6.9 },
-      ],
-      active: true,
-    },
-  ],
-  orders: [
-    {
-      id: 'KLM-2601',
-      createdAt: '2026-12-05T09:15:00.000Z',
-      status: 'PENDING_APPROVAL',
-      buyer: {
-        companyName: 'Vana Civic Architecture LLP',
-        contactName: 'Arjun Deshmukh',
-        buyerType: 'Architecture & Design Agency',
-        email: 'procurement@vanacivic.com',
-        phone: '+91 98204 11490',
-        deliveryAddress: 'Plot 14, Industrial Timber Corridor, Pune 411019',
-        requestedDate: '2026-12-18',
-        notes: 'Need uniform straightness tolerance for exposed pavilion ceiling spans.',
-      },
-      items: [
-        {
-          productId: 'moso-structural',
-          sku: 'KLM-MOS-01',
-          name: 'Moso Structural Culms',
-          length: '6.0m',
-          treatment: 'Borate Pressure-Treated',
-          quantity: 120,
-          unitPrice: 15.8,
-          lineTotal: 1896.0,
-          unit: 'pole',
-        },
-        {
-          productId: 'kuro-black',
-          sku: 'KLM-KUR-04',
-          name: 'Kuro Black Specimen Culms',
-          length: '3.6m',
-          treatment: 'UV Matte Seal',
-          quantity: 60,
-          unitPrice: 14.0,
-          lineTotal: 840.0,
-          unit: 'pole',
-        },
-      ],
-      subtotal: 2736.0,
-      logisticsEstimate: 185.0,
-      totalAmount: 2921.0,
-      ownerNotes: '',
-      reviewedAt: null,
-      trackingRef: null,
-    },
-    {
-      id: 'KLM-2602',
-      createdAt: '2026-12-05T14:40:00.000Z',
-      status: 'PENDING_APPROVAL',
-      buyer: {
-        companyName: 'Terrace Resort Developments',
-        contactName: 'Elena Rostova',
-        buyerType: 'Hospitality Contractor',
-        email: 'supply@terraceresorts.co',
-        phone: '+1 415 889 2310',
-        deliveryAddress: 'Coastal Eco-Park Phase II, Dock B',
-        requestedDate: '2026-12-22',
-        notes: 'Requesting phytosanitary certificate with dispatch manifest.',
-      },
-      items: [
-        {
-          productId: 'guadua-heavy',
-          sku: 'KLM-GUA-02',
-          name: 'Guadua Heavy Timber Poles',
-          length: '9.0m',
-          treatment: 'Borax-Boric Dip',
-          quantity: 100,
-          unitPrice: 22.5,
-          lineTotal: 2250.0,
-          unit: 'pole',
-        },
-        {
-          productId: 'woven-panels',
-          sku: 'KLM-PNL-06',
-          name: 'Carbonized Woven Acoustic Panels',
-          length: '2.44m Sheet',
-          treatment: 'Class-B Fire Retardant',
-          quantity: 50,
-          unitPrice: 55.0,
-          lineTotal: 2750.0,
-          unit: 'sheet',
-        },
-      ],
-      subtotal: 5000.0,
-      logisticsEstimate: 310.0,
-      totalAmount: 5310.0,
-      ownerNotes: '',
-      reviewedAt: null,
-      trackingRef: null,
-    },
-    {
-      id: 'KLM-2598',
-      createdAt: '2026-12-03T11:20:00.000Z',
-      status: 'APPROVED',
-      buyer: {
-        companyName: 'Greenfield Agro Infrastructure',
-        contactName: 'Marcus Vance',
-        buyerType: 'Agricultural Agency',
-        email: 'orders@greenfieldagro.org',
-        phone: '+1 503 442 9912',
-        deliveryAddress: 'Warehouse 7, Valley Distribution Hub',
-        requestedDate: '2026-12-12',
-        notes: 'Flatbed side-unload preferred.',
-      },
-      items: [
-        {
-          productId: 'tonkin-cane',
-          sku: 'KLM-TON-05',
-          name: 'Tonkin High-Tensile Cane',
-          length: '4.5m',
-          treatment: 'Air-Seasoned',
-          quantity: 300,
-          unitPrice: 5.6,
-          lineTotal: 1680.0,
-          unit: 'pole',
-        },
-      ],
-      subtotal: 1680.0,
-      logisticsEstimate: 140.0,
-      totalAmount: 1820.0,
-      ownerNotes: 'Allocated from Pearl Basin Lot #PB-19. Loading scheduled Dec 10.',
-      reviewedAt: '2026-12-03T16:05:00.000Z',
-      trackingRef: 'TRK-KLM-8841',
-    },
-  ],
-  growerIntakes: [
-    {
-      id: 'INT-904',
-      date: '2026-12-04',
-      growerName: 'Ramesh Nair & Sons Co-op',
-      region: 'Wayanad Foothills',
-      productId: 'moso-structural',
-      productName: 'Moso Structural Culms',
-      quantity: 420,
-      costPerUnit: 8.2,
-      grade: 'Grade-A Structural',
-    },
-    {
-      id: 'INT-903',
-      date: '2026-12-02',
-      growerName: 'Cauca River Growers Guild',
-      region: 'Quindio Belt',
-      productId: 'guadua-heavy',
-      productName: 'Guadua Heavy Timber Poles',
-      quantity: 280,
-      costPerUnit: 12.4,
-      grade: 'Heavy Load-Bearing',
-    },
-    {
-      id: 'INT-902',
-      date: '2026-11-29',
-      growerName: 'Chen Valley Smallholders',
-      region: 'Pearl Basin',
-      productId: 'tonkin-cane',
-      productName: 'Tonkin High-Tensile Cane',
-      quantity: 1200,
-      costPerUnit: 2.35,
-      grade: 'Scaffolding & Agro',
-    },
-    {
-      id: 'INT-901',
-      date: '2026-11-25',
-      growerName: 'Lakshmi Bamboo Artisans',
-      region: 'Upper Assam',
-      productId: 'tulda-slats',
-      productName: 'Precision Split Louver Slats',
-      quantity: 650,
-      costPerUnit: 9.8,
-      grade: 'Exterior Cladding',
-    },
-  ],
-};
-
-function ensureStore() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(STORE_PATH)) {
-    fs.writeFileSync(STORE_PATH, JSON.stringify(INITIAL_DATA, null, 2), 'utf8');
-  }
-}
-
-export function readStore() {
-  ensureStore();
-  const raw = fs.readFileSync(STORE_PATH, 'utf8').replace(/^\uFEFF/, '');
-  const parsed = JSON.parse(raw);
-  if (Array.isArray(parsed.products)) {
-    parsed.products = parsed.products.map((p) => ({
-      ...p,
-      image: resolveProductImage(p),
-    }));
-  }
-  return parsed;
-}
-
-export function writeStore(data) {
-  ensureStore();
-  const tempPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tempPath, STORE_PATH);
+  return (
+    PRODUCT_IMAGE_MAP[product?.id] ||
+    CATEGORY_IMAGE_MAP[product?.category] ||
+    '/images/cat-structural-moso.jpg'
+  );
 }
 
 export function resolveTierPrice(product, quantity) {
   if (!product?.tiers?.length) return 0;
-  const sorted = [...product.tiers].sort((a, b) => b.min - a.min);
-  const match = sorted.find((t) => quantity >= t.min);
-  return match ? match.price : product.tiers[0].price;
+  const sorted = [...product.tiers].sort((a, b) => Number(b.min) - Number(a.min));
+  const match = sorted.find((t) => quantity >= Number(t.min));
+  return Number(match ? match.price : product.tiers[0].price);
+}
+
+export class StoreError extends Error {
+  constructor(statusCode, publicMessage) {
+    super(publicMessage);
+    this.name = 'StoreError';
+    this.statusCode = statusCode;
+    this.publicMessage = publicMessage;
+  }
+}
+
+function mapSupabaseError(err, fallbackMessage = 'Database operation failed. Please try again.') {
+  const rawMsg = String(err?.message || '');
+
+  if (rawMsg.startsWith('NOT_FOUND:')) {
+    return new StoreError(404, rawMsg.slice('NOT_FOUND:'.length).trim() || 'Resource not found.');
+  }
+  if (rawMsg.startsWith('VALIDATION_ERROR:')) {
+    return new StoreError(400, rawMsg.slice('VALIDATION_ERROR:'.length).trim() || 'Invalid request.');
+  }
+  if (rawMsg.startsWith('INSUFFICIENT_STOCK:')) {
+    return new StoreError(400, rawMsg.slice('INSUFFICIENT_STOCK:'.length).trim() || 'Insufficient yard stock.');
+  }
+
+  console.error('Supabase store error:', {
+    code: err?.code,
+    message: rawMsg,
+    hint: err?.hint,
+  });
+  return new StoreError(500, fallbackMessage);
+}
+
+function toProductDto(row) {
+  if (!row) return null;
+  const tiers = Array.isArray(row.tiers)
+    ? row.tiers.map((t) => ({
+        min: Number(t.min),
+        label: String(t.label),
+        price: Number(t.price),
+      }))
+    : [];
+
+  return {
+    id: row.id,
+    sku: row.sku,
+    name: row.name,
+    botanicalName: row.botanical_name,
+    category: row.category,
+    origin: row.origin,
+    diameterRange: row.diameter_range,
+    wallThickness: row.wall_thickness,
+    moistureContent: row.moisture_content,
+    lengths: Array.isArray(row.lengths) ? row.lengths : [],
+    treatments: Array.isArray(row.treatments) ? row.treatments : [],
+    unit: row.unit,
+    moq: Number(row.moq),
+    stock: Number(row.stock),
+    grade: row.grade,
+    colorway: row.colorway,
+    image: resolveProductImage(row),
+    description: row.description,
+    tiers,
+    active: row.active !== false,
+  };
+}
+
+function toOrderDto(row) {
+  if (!row) return null;
+  const rawItems = Array.isArray(row.order_items)
+    ? [...row.order_items].sort((a, b) => Number(a.id || 0) - Number(b.id || 0))
+    : [];
+
+  return {
+    id: row.id,
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    status: row.status,
+    buyer: {
+      companyName: row.buyer_company_name,
+      contactName: row.buyer_contact_name,
+      buyerType: row.buyer_type,
+      email: row.buyer_email,
+      phone: row.buyer_phone || '',
+      deliveryAddress: row.delivery_address,
+      requestedDate: row.requested_date || '',
+      notes: row.buyer_notes || '',
+    },
+    items: rawItems.map((oi) => ({
+      productId: oi.product_id,
+      sku: oi.sku,
+      name: oi.name,
+      length: oi.length,
+      treatment: oi.treatment,
+      quantity: Number(oi.quantity),
+      unitPrice: Number(oi.unit_price),
+      lineTotal: Number(oi.line_total),
+      unit: oi.unit,
+    })),
+    subtotal: Number(row.subtotal),
+    logisticsEstimate: Number(row.logistics_estimate),
+    totalAmount: Number(row.total_amount),
+    ownerNotes: row.owner_notes || '',
+    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    trackingRef: row.tracking_ref || null,
+  };
+}
+
+function toIntakeDto(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    date: row.intake_date,
+    growerName: row.grower_name,
+    region: row.region,
+    productId: row.product_id,
+    productName: row.product_name,
+    quantity: Number(row.quantity),
+    costPerUnit: Number(row.cost_per_unit),
+    grade: row.grade,
+  };
+}
+
+function buildSkuPrefix(name) {
+  const cleaned = String(name || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase();
+  return (cleaned || 'BAM').slice(0, 3).padEnd(3, 'X');
+}
+
+function buildProductSlug(name) {
+  const base = String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  return base || 'bamboo-lot';
+}
+
+export async function listProducts({ includeInactive = false } = {}) {
+  const supabase = getSupabaseAdmin();
+  let query = supabase.from('products').select('*');
+
+  if (!includeInactive) {
+    query = query.eq('active', true);
+  }
+
+  const { data, error } = await query
+    .order('sort_order', { ascending: true, nullsFirst: true })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to load bamboo catalog.');
+  }
+  return (data || []).map(toProductDto);
+}
+
+export async function createProduct(payload) {
+  const {
+    name,
+    botanicalName,
+    category,
+    origin,
+    diameterRange,
+    wallThickness,
+    moistureContent,
+    lengths,
+    treatments,
+    unit,
+    moq,
+    stock,
+    grade,
+    colorway,
+    description,
+    basePrice,
+  } = payload || {};
+
+  if (!name || !category || basePrice === undefined || basePrice === null || basePrice === '') {
+    throw new StoreError(400, 'Name, category, and base price are required.');
+  }
+
+  const priceNum = Number(basePrice);
+  if (!Number.isFinite(priceNum) || priceNum <= 0) {
+    throw new StoreError(400, 'Base price must be a valid positive number.');
+  }
+
+  const moqNum = Math.max(1, Math.round(Number(moq) || 20));
+  const stockNum = Math.max(0, Math.round(Number(stock) || 0));
+  const supabase = getSupabaseAdmin();
+
+  const { count, error: countErr } = await supabase
+    .from('products')
+    .select('id', { count: 'exact', head: true });
+
+  if (countErr) {
+    throw mapSupabaseError(countErr, 'Unable to create product.');
+  }
+
+  const skuPrefix = buildSkuPrefix(name);
+  const slugBase = buildProductSlug(name);
+  const startSeq = (count || 0) + 1;
+
+  const baseRow = {
+    name: String(name).trim(),
+    botanical_name: String(botanicalName || 'Bambusa spp.').trim(),
+    category: String(category).trim(),
+    origin: String(origin || 'Regional Grower Network').trim(),
+    diameter_range: String(diameterRange || '60 – 90 mm').trim(),
+    wall_thickness: String(wallThickness || '8 – 12 mm').trim(),
+    moisture_content: String(moistureContent || '12% Kiln-Dried').trim(),
+    lengths: Array.isArray(lengths) && lengths.length ? lengths : ['3.0m', '6.0m'],
+    treatments:
+      Array.isArray(treatments) && treatments.length
+        ? treatments
+        : ['Borate Pressure-Treated', 'Kiln-Dried'],
+    unit: String(unit || 'pole').trim(),
+    moq: moqNum,
+    stock: stockNum,
+    grade: String(grade || 'Commercial Grade-A').trim(),
+    colorway: colorway || 'golden-honey',
+    image: resolveProductImage({ category }),
+    description: String(
+      description || 'Directly aggregated from certified regional bamboo growers for commercial deployment.'
+    ).trim(),
+    tiers: [
+      { min: moqNum, label: `Lot (${moqNum}+)`, price: Number(priceNum.toFixed(2)) },
+      { min: moqNum * 4, label: `Pallet (${moqNum * 4}+)`, price: Number((priceNum * 0.86).toFixed(2)) },
+      { min: moqNum * 15, label: `Bulk (${moqNum * 15}+)`, price: Number((priceNum * 0.74).toFixed(2)) },
+    ],
+    active: true,
+    sort_order: null,
+  };
+
+  const MAX_ATTEMPTS = 8;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const idSuffix =
+      attempt === 0
+        ? Date.now().toString(36).slice(-3)
+        : crypto.randomBytes(2).toString('hex');
+    const skuNum =
+      attempt < 6
+        ? String(startSeq + attempt).padStart(2, '0')
+        : `${String(startSeq + attempt).padStart(2, '0')}-${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
+
+    const candidate = {
+      ...baseRow,
+      id: `${slugBase}-${idSuffix}`,
+      sku: `KLM-${skuPrefix}-${skuNum}`,
+    };
+
+    const { data, error } = await supabase
+      .from('products')
+      .insert(candidate)
+      .select('*')
+      .single();
+
+    if (!error) {
+      return toProductDto(data);
+    }
+
+    // Retry only on unique constraint violation (23505) for concurrent SKU or ID collisions
+    if (error.code === '23505' && attempt < MAX_ATTEMPTS - 1) {
+      continue;
+    }
+
+    throw mapSupabaseError(error, 'Unable to create product.');
+  }
+
+  throw new StoreError(500, 'Unable to allocate unique product SKU. Please retry.');
+}
+
+export async function updateProduct(id, patch = {}) {
+  const { stock, active, basePrice, grade } = patch;
+  const supabase = getSupabaseAdmin();
+
+  let parsedStock = null;
+  if (stock !== undefined) {
+    const num = Number(stock);
+    if (!Number.isFinite(num)) {
+      throw new StoreError(400, 'Stock must be a valid number.');
+    }
+    parsedStock = Math.max(0, Math.round(num));
+  }
+
+  let parsedBasePrice = null;
+  if (basePrice !== undefined) {
+    const num = Number(basePrice);
+    if (Number.isFinite(num) && num > 0) {
+      parsedBasePrice = Number(num.toFixed(2));
+    }
+  }
+
+  const { data, error } = await supabase.rpc('rpc_update_product', {
+    p_id: String(id || '').trim(),
+    p_stock: parsedStock,
+    p_active: active !== undefined ? Boolean(active) : null,
+    p_base_price: parsedBasePrice,
+    p_grade: grade !== undefined ? String(grade) : null,
+  });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to update product.');
+  }
+  return data;
+}
+
+export async function listOrders() {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*, order_items(*)')
+    .order('created_at', { ascending: false })
+    .order('id', { referencedTable: 'order_items', ascending: true });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to load orders.');
+  }
+  return (data || []).map(toOrderDto);
+}
+
+export async function getOrderById(id) {
+  const trimmed = String(id || '').trim();
+  // Reject SQL LIKE wildcards/escapes so .ilike() never matches unintended rows
+  if (!trimmed || /[%_*\\]/.test(trimmed)) {
+    return null;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*, order_items(*)')
+    .ilike('id', trimmed)
+    .order('id', { referencedTable: 'order_items', ascending: true })
+    .maybeSingle();
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to look up order.');
+  }
+  if (!data || String(data.id).toLowerCase() !== trimmed.toLowerCase()) {
+    return null;
+  }
+  return toOrderDto(data);
+}
+
+export async function createOrder({ buyer, items }) {
+  if (!buyer?.companyName || !buyer?.contactName || !buyer?.email || !buyer?.deliveryAddress) {
+    throw new StoreError(400, 'Please complete all required buyer and delivery fields.');
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new StoreError(400, 'Order must contain at least one bamboo lot.');
+  }
+
+  for (const item of items) {
+    if (!item?.productId) {
+      throw new StoreError(400, `Unknown product ${item?.productId}`);
+    }
+    const qty = Number(item.quantity);
+    if (!Number.isInteger(qty) || qty < 1) {
+      throw new StoreError(400, 'Each order item must specify a valid positive integer quantity.');
+    }
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.rpc('rpc_create_order', {
+    p_buyer: buyer,
+    p_items: items,
+  });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to submit wholesale order.');
+  }
+  return data;
+}
+
+export async function decideOrder(id, { status, ownerNotes, trackingRef } = {}) {
+  const allowed = ['APPROVED', 'DECLINED', 'DISPATCHED'];
+  if (!allowed.includes(status)) {
+    throw new StoreError(400, 'Invalid decision status.');
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.rpc('rpc_decide_order', {
+    p_order_id: String(id || '').trim(),
+    p_status: status,
+    p_owner_notes: ownerNotes !== undefined ? String(ownerNotes) : null,
+    p_tracking_ref: trackingRef !== undefined && trackingRef !== null ? String(trackingRef) : null,
+  });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to process order decision.');
+  }
+  return data;
+}
+
+export async function listIntakes() {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('grower_intakes')
+    .select('*')
+    .order('intake_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to load grower intake ledger.');
+  }
+  return (data || []).map(toIntakeDto);
+}
+
+export async function createIntake({ growerName, region, productId, quantity, costPerUnit } = {}) {
+  const qty = Number(quantity);
+  const cost = Number(costPerUnit);
+
+  if (!growerName || !String(growerName).trim() || !productId || !Number.isFinite(qty) || qty <= 0) {
+    throw new StoreError(400, 'Grower name, bamboo species, and valid quantity are required.');
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.rpc('rpc_create_grower_intake', {
+    p_grower_name: String(growerName).trim(),
+    p_region: String(region || 'Regional Farm').trim(),
+    p_product_id: String(productId).trim(),
+    p_quantity: Math.round(qty),
+    p_cost_per_unit: Number.isFinite(cost) && cost > 0 ? Number(cost.toFixed(2)) : null,
+  });
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to record grower intake.');
+  }
+  return data;
 }

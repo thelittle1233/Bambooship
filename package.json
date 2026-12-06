@@ -11,6 +11,8 @@
     "start": "node server/index.js"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@supabase/supabase-js": "^2.120.0",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "framer-motion": "^11.15.0",
