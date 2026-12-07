@@ -69,7 +69,7 @@ export default function App() {
   const loadStorefrontProducts = useCallback(async () => {
     try {
       const prods = await api.getProducts(false);
-      setProducts(prods);
+      setProducts(Array.isArray(prods) ? prods : []);
     } catch (err) {
       console.error('Failed loading KULM catalog:', err);
     } finally {
