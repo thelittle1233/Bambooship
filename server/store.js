@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { getSupabaseAdmin } from './supabase.js';
+import { createOrderLookupToken, verifyOrderLookupToken } from './auth.js';
 
 const CATEGORY_IMAGE_MAP = {
   'Structural & Framing': '/images/cat-structural-moso.jpg',
@@ -135,6 +136,17 @@ function toOrderDto(row) {
     logisticsEstimate: Number(row.logistics_estimate),
     totalAmount: Number(row.total_amount),
     ownerNotes: row.owner_notes || '',
+    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    trackingRef: row.tracking_ref || null,
+  };
+}
+
+function toPublicOrderTrackingDto(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
     reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
     trackingRef: row.tracking_ref || null,
   };
@@ -354,7 +366,7 @@ export async function listOrders() {
   return (data || []).map(toOrderDto);
 }
 
-export async function getOrderById(id) {
+export async function getOrderByIdForAdmin(id) {
   const trimmed = String(id || '').trim();
   // Reject SQL LIKE wildcards/escapes so .ilike() never matches unintended rows
   if (!trimmed || /[%_*\\]/.test(trimmed)) {
@@ -378,17 +390,72 @@ export async function getOrderById(id) {
   return toOrderDto(data);
 }
 
+export async function getPublicOrderTracking(id, lookupToken) {
+  const trimmed = typeof id === 'string' ? id.trim() : '';
+  // Reject SQL LIKE wildcards/escapes so .ilike() never matches unintended rows
+  if (!trimmed || /[%_*\\]/.test(trimmed)) {
+    return null;
+  }
+  if (typeof lookupToken !== 'string' || !lookupToken.trim()) {
+    return null;
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, status, created_at, reviewed_at, tracking_ref')
+    .ilike('id', trimmed)
+    .maybeSingle();
+
+  if (error) {
+    throw mapSupabaseError(error, 'Unable to look up order.');
+  }
+  if (!data || String(data.id).toLowerCase() !== trimmed.toLowerCase()) {
+    return null;
+  }
+
+  const valid = verifyOrderLookupToken(lookupToken, data.id, data.created_at);
+  if (!valid) {
+    return null;
+  }
+
+  return toPublicOrderTrackingDto(data);
+}
+
 export async function createOrder({ buyer, items }) {
-  if (!buyer?.companyName || !buyer?.contactName || !buyer?.email || !buyer?.deliveryAddress) {
+  if (
+    !buyer ||
+    typeof buyer !== 'object' ||
+    typeof buyer.companyName !== 'string' ||
+    typeof buyer.contactName !== 'string' ||
+    typeof buyer.email !== 'string' ||
+    typeof buyer.deliveryAddress !== 'string' ||
+    !buyer.companyName.trim() ||
+    !buyer.contactName.trim() ||
+    !buyer.email.trim() ||
+    !buyer.deliveryAddress.trim()
+  ) {
     throw new StoreError(400, 'Please complete all required buyer and delivery fields.');
   }
-  if (!Array.isArray(items) || items.length === 0) {
-    throw new StoreError(400, 'Order must contain at least one bamboo lot.');
+
+  if (
+    buyer.companyName.length > 200 ||
+    buyer.contactName.length > 120 ||
+    buyer.email.length > 200 ||
+    buyer.deliveryAddress.length > 500 ||
+    (typeof buyer.phone === 'string' && buyer.phone.length > 50) ||
+    (typeof buyer.notes === 'string' && buyer.notes.length > 1000)
+  ) {
+    throw new StoreError(400, 'One or more buyer fields exceed maximum allowed length.');
+  }
+
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+    throw new StoreError(400, 'Order must contain between 1 and 50 bamboo lots.');
   }
 
   for (const item of items) {
-    if (!item?.productId) {
-      throw new StoreError(400, `Unknown product ${item?.productId}`);
+    if (!item?.productId || typeof item.productId !== 'string') {
+      throw new StoreError(400, 'Each order item must specify a valid product.');
     }
     const qty = Number(item.quantity);
     if (!Number.isInteger(qty) || qty < 1) {
@@ -405,7 +472,23 @@ export async function createOrder({ buyer, items }) {
   if (error) {
     throw mapSupabaseError(error, 'Unable to submit wholesale order.');
   }
-  return data;
+
+  // Read canonical created_at from orders table so HMAC verification matches lookup exactly
+  const { data: orderMeta, error: metaError } = await supabase
+    .from('orders')
+    .select('id, created_at')
+    .eq('id', data.id)
+    .maybeSingle();
+
+  if (metaError || !orderMeta) {
+    throw mapSupabaseError(metaError, 'Order created, but tracking verification metadata could not be loaded.');
+  }
+
+  const trackingToken = createOrderLookupToken(orderMeta.id, orderMeta.created_at);
+  return {
+    ...data,
+    trackingToken,
+  };
 }
 
 export async function decideOrder(id, { status, ownerNotes, trackingRef } = {}) {

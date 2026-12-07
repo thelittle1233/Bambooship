@@ -9,7 +9,8 @@ import {
   createProduct,
   updateProduct,
   listOrders,
-  getOrderById,
+  getOrderByIdForAdmin,
+  getPublicOrderTracking,
   createOrder,
   decideOrder,
   listIntakes,
@@ -21,8 +22,10 @@ import {
   createSessionToken,
   verifySessionToken,
   extractToken,
+  extractOrderLookupToken,
   requireAdmin,
 } from './auth.js';
+import { createRateLimiter } from './rateLimit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,14 +36,54 @@ const PORT = process.env.PORT || 3001;
 const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+app.use(
+  cors({
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
+    credentials: allowedOrigins.length > 0,
+  })
+);
+app.use(express.json({ limit: '100kb' }));
+
+const adminLoginLimiter = createRateLimiter({
+  prefix: 'admin-login',
+  maxRequests: 8,
+  windowMs: 15 * 60 * 1000,
+  message: 'Too many login attempts. Please wait 15 minutes before trying again.',
+});
+
+const orderCreateLimiter = createRateLimiter({
+  prefix: 'order-create',
+  maxRequests: 6,
+  windowMs: 10 * 60 * 1000,
+  message: 'Too many order submissions. Please wait a few minutes before submitting another order.',
+});
+
+const orderLookupLimiter = createRateLimiter({
+  prefix: 'order-lookup',
+  maxRequests: 30,
+  windowMs: 5 * 60 * 1000,
+  message: 'Too many order tracking requests. Please wait a few minutes and try again.',
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'kulm-bamboo-api' });
 });
 
 app.get('/api/admin/session', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const token = extractToken(req);
   const session = verifySessionToken(token);
   if (!session) {
@@ -49,21 +92,27 @@ app.get('/api/admin/session', (req, res) => {
   res.json({ authenticated: true, username: session.user });
 });
 
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', adminLoginLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const { username, password } = req.body || {};
+  if (typeof username !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'Username and password must be provided as text.' });
+  }
   if (!verifyCredentials(username, password)) {
     return res.status(401).json({ error: 'Invalid admin username or password.' });
   }
-  const token = createSessionToken(username.trim());
+  const cleanUser = username.trim();
+  const token = createSessionToken(cleanUser);
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.setHeader(
     'Set-Cookie',
     `kulm_admin_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${12 * 3600}${isHttps ? '; Secure' : ''}`
   );
-  res.json({ authenticated: true, username: username.trim() });
+  res.json({ authenticated: true, username: cleanUser });
 });
 
 app.post('/api/admin/logout', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.setHeader(
     'Set-Cookie',
@@ -75,8 +124,16 @@ app.post('/api/admin/logout', (req, res) => {
 app.get(
   '/api/products',
   asyncHandler(async (req, res) => {
-    const includeInactive = req.query.all === 'true';
-    const products = await listProducts({ includeInactive });
+    const wantsAll = req.query.all === 'true';
+    if (wantsAll) {
+      const session = verifySessionToken(extractToken(req));
+      if (!session) {
+        return res.status(401).json({
+          error: 'Admin authentication required to view inactive products.',
+        });
+      }
+    }
+    const products = await listProducts({ includeInactive: wantsAll });
     res.json(products);
   })
 );
@@ -103,6 +160,7 @@ app.get(
   '/api/orders',
   requireAdmin,
   asyncHandler(async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const orders = await listOrders();
     res.json(orders);
   })
@@ -110,18 +168,47 @@ app.get(
 
 app.get(
   '/api/orders/:id',
-  asyncHandler(async (req, res) => {
-    const order = await getOrderById(req.params.id);
-    if (!order) {
-      return res.status(404).json({ error: 'Order reference not found.' });
+  (req, res, next) => {
+    const session = verifySessionToken(extractToken(req));
+    if (session) {
+      req.adminUser = session.user;
+      return next();
     }
-    res.json(order);
+    return orderLookupLimiter(req, res, next);
+  },
+  asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (req.adminUser) {
+      const order = await getOrderByIdForAdmin(req.params.id);
+      if (!order) {
+        return res.status(404).json({ error: 'Order reference not found.' });
+      }
+      return res.json(order);
+    }
+
+    const lookupToken = extractOrderLookupToken(req);
+    if (!lookupToken) {
+      return res.status(401).json({
+        error: 'A valid tracking token is required to look up this order.',
+      });
+    }
+
+    const publicOrder = await getPublicOrderTracking(req.params.id, lookupToken);
+    if (!publicOrder) {
+      return res.status(404).json({
+        error: 'Order reference or tracking token is invalid.',
+      });
+    }
+    return res.json(publicOrder);
   })
 );
 
 app.post(
   '/api/orders',
+  orderCreateLimiter,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const { buyer, items } = req.body || {};
     const newOrder = await createOrder({ buyer, items });
     res.status(201).json(newOrder);

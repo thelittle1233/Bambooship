@@ -23,11 +23,13 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [trackedOrderId, setTrackedOrderId] = useState('');
+  const [trackedOrderToken, setTrackedOrderToken] = useState('');
 
   const [recentOrderIds, setRecentOrderIds] = useState(() => {
     try {
       const saved = localStorage.getItem('kulm_recent_orders_v1');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -197,6 +199,7 @@ export default function App() {
               >
                 <OrderTracker
                   initialOrderId={trackedOrderId}
+                  initialOrderToken={trackedOrderToken}
                   recentOrderIds={recentOrderIds}
                 />
               </motion.div>
@@ -243,10 +246,21 @@ export default function App() {
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCart([])}
         onOrderSubmitted={(newOrder) => {
-          setRecentOrderIds((prev) => [newOrder.id, ...prev.filter((id) => id !== newOrder.id)]);
+          const entry = {
+            id: newOrder.id,
+            trackingToken: newOrder.trackingToken || '',
+          };
+          setRecentOrderIds((prev) => [
+            entry,
+            ...prev.filter((item) => {
+              const existingId = typeof item === 'string' ? item : item?.id;
+              return existingId !== newOrder.id;
+            }),
+          ]);
         }}
-        onJumpToTracker={(id) => {
+        onJumpToTracker={(id, trackingToken) => {
           setTrackedOrderId(id);
+          setTrackedOrderToken(trackingToken || '');
           setActiveView('tracker');
         }}
       />

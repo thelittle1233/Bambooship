@@ -1,13 +1,14 @@
 const API_BASE = '/api';
 
 async function request(path, options = {}) {
+  const { headers: optionHeaders, ...restOptions } = options;
   const res = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
+    ...restOptions,
     headers: {
       'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(optionHeaders || {}),
     },
-    ...options,
   });
 
   const data = await res.json().catch(() => ({}));
@@ -26,7 +27,11 @@ export const api = {
     request(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   getOrders: () => request('/orders'),
-  getOrderById: (id) => request(`/orders/${encodeURIComponent(id)}`),
+  getOrderById: (id, token = '') =>
+    request(
+      `/orders/${encodeURIComponent(id)}`,
+      token ? { headers: { 'X-Order-Token': token } } : {}
+    ),
   createOrder: (payload) =>
     request('/orders', { method: 'POST', body: JSON.stringify(payload) }),
   decideOrder: (id, payload) =>

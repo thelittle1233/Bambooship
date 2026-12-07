@@ -10,6 +10,9 @@ import {
   CheckCircle2,
   FileCheck2,
   AlertCircle,
+  Copy,
+  Check,
+  KeyRound,
 } from 'lucide-react';
 import { api, resolveTierPrice, formatCurrency } from '../api';
 
@@ -36,6 +39,7 @@ export default function CartDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState(null);
+  const [copiedToken, setCopiedToken] = useState(false);
 
   const [buyer, setBuyer] = useState({
     companyName: '',
@@ -62,9 +66,21 @@ export default function CartDrawer({
     if (step === 'confirmed') {
       setStep('cart');
       setSubmittedOrder(null);
+      setCopiedToken(false);
     }
     setError('');
     onClose();
+  }
+
+  async function handleCopyTrackingToken() {
+    if (!submittedOrder?.trackingToken) return;
+    try {
+      await navigator.clipboard.writeText(submittedOrder.trackingToken);
+      setCopiedToken(true);
+      setTimeout(() => setCopiedToken(false), 2500);
+    } catch {
+      // Ignore clipboard failures in restricted browser contexts
+    }
   }
 
   async function handleSubmitOrder(e) {
@@ -185,12 +201,47 @@ export default function CartDrawer({
                     </div>
                   </div>
 
+                  {submittedOrder.trackingToken && (
+                    <div className="rounded-2xl border border-[#A67C52]/30 bg-[#FAF8F3] p-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8C662A]">
+                          <KeyRound className="h-3.5 w-3.5" />
+                          Private Order Tracking Token (Save This)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopyTrackingToken}
+                          className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-white px-2.5 py-1 font-mono text-[10px] font-medium text-ink hover:bg-[#ECE8DD]"
+                        >
+                          {copiedToken ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#3E5641]" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Copy Token
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-2 break-all rounded-xl border border-ink/10 bg-white px-3 py-2 font-mono text-[11px] text-ink select-all">
+                        {submittedOrder.trackingToken}
+                      </p>
+                      <p className="mt-2 text-[11px] leading-relaxed text-ink/65">
+                        Keep this token private. It is shown only once and is required alongside your order reference ID ({submittedOrder.id}) to check status updates.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex flex-col gap-2.5 sm:flex-row">
                     <button
                       onClick={() => {
                         const id = submittedOrder.id;
+                        const token = submittedOrder.trackingToken || '';
                         handleClose();
-                        onJumpToTracker(id);
+                        onJumpToTracker(id, token);
                       }}
                       className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#181A17] px-5 py-3.5 text-xs font-semibold text-[#F6F4EE] hover:bg-[#3E5641]"
                     >
