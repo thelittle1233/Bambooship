@@ -14,10 +14,6 @@ Open **http://localhost:3001** in your browser:
 - **Public Storefront (`/`)**: Browse bamboo varieties by category, configure lengths/treatments/volume tiers, place wholesale orders, and track orders by Reference ID.
 - **Admin Login & Approval Portal (`/admin`)**: Navigate to `http://localhost:3001/admin` and sign in to approve/decline/dispatch orders, record grower bamboo purchases, and manage catalog stock.
 
-## Default Admin Credentials
-
-- **Username**: `admin`
-- **Password**: `kulm2026`
 
 You can override these using environment variables (`ADMIN_USER`, `ADMIN_PASS`, `AUTH_SECRET`, `PORT`) before starting the server. See `.env.example`.
 
