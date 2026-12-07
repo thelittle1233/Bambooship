@@ -157,14 +157,11 @@ export function extractOrderLookupToken(req) {
   if (typeof headerToken === 'string' && headerToken.trim()) {
     return headerToken.trim();
   }
-  const queryToken = req.query?.token;
-  if (typeof queryToken === 'string' && queryToken.trim()) {
-    return queryToken.trim();
-  }
   return null;
 }
 
 export function requireAdmin(req, res, next) {
+  res.setHeader('Cache-Control', 'no-store');
   const token = extractToken(req);
   const session = verifySessionToken(token);
   if (!session) {

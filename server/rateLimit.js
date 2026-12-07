@@ -76,6 +76,16 @@ function getUpstashConfig() {
   return { url, token };
 }
 
+const RATE_LIMIT_LUA_SCRIPT = `
+local current = redis.call('INCR', KEYS[1])
+local pttl = redis.call('PTTL', KEYS[1])
+if pttl < 0 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[1]))
+  pttl = tonumber(ARGV[1])
+end
+return { current, pttl }
+`.trim();
+
 async function checkUpstashLimit(config, key, maxRequests, windowMs) {
   const response = await fetch(`${config.url}/pipeline`, {
     method: 'POST',
@@ -84,9 +94,7 @@ async function checkUpstashLimit(config, key, maxRequests, windowMs) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify([
-      ['SET', key, '0', 'PX', String(windowMs), 'NX'],
-      ['INCR', key],
-      ['PTTL', key],
+      ['EVAL', RATE_LIMIT_LUA_SCRIPT, '1', key, String(windowMs)],
     ]),
     signal: AbortSignal.timeout(3000),
   });
@@ -96,23 +104,23 @@ async function checkUpstashLimit(config, key, maxRequests, windowMs) {
   }
 
   const results = await response.json();
-  if (!Array.isArray(results) || results.length < 3) {
-    throw new Error('Unexpected Upstash Redis pipeline response.');
+  if (!Array.isArray(results) || results.length < 1) {
+    throw new Error('Unexpected Upstash Redis EVAL response.');
   }
 
-  for (const item of results) {
-    if (item?.error) {
-      throw new Error(`Upstash Redis command error: ${item.error}`);
-    }
+  if (results[0]?.error) {
+    throw new Error(`Upstash Redis command error: ${results[0].error}`);
   }
 
-  const count = Number(results[1]?.result);
-  let ttlMs = Number(results[2]?.result);
-  if (!Number.isFinite(count)) {
-    throw new Error('Invalid INCR result from Upstash Redis.');
+  const tuple = results[0]?.result;
+  if (!Array.isArray(tuple) || tuple.length < 2) {
+    throw new Error('Invalid Lua rate-limit result from Upstash Redis.');
   }
-  if (!Number.isFinite(ttlMs) || ttlMs < 0) {
-    ttlMs = windowMs;
+
+  const count = Number(tuple[0]);
+  const ttlMs = Number(tuple[1]);
+  if (!Number.isFinite(count) || !Number.isFinite(ttlMs) || ttlMs < 0) {
+    throw new Error('Invalid counter or TTL returned by Upstash Redis.');
   }
 
   return {

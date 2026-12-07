@@ -83,12 +83,20 @@ export default function App() {
     }
   }, [isAdminRoute, loadStorefrontProducts]);
 
+  function handleSelectView(nextView) {
+    if (nextView === 'store') {
+      setTrackedOrderId('');
+      setTrackedOrderToken('');
+    }
+    setActiveView(nextView);
+  }
+
   function navigateToStore() {
     if (window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }
     setIsAdminRoute(false);
-    setActiveView('store');
+    handleSelectView('store');
     loadStorefrontProducts();
   }
 
@@ -148,7 +156,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-[#181A17]">
       <Navbar
         activeView={activeView}
-        setActiveView={setActiveView}
+        setActiveView={handleSelectView}
         cartCount={cart.length}
         cartSubtotal={cartSubtotal}
         onOpenCart={() => setIsCartOpen(true)}
@@ -180,7 +188,7 @@ export default function App() {
                       .getElementById('catalog-section')
                       ?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  onOpenTracker={() => setActiveView('tracker')}
+                  onOpenTracker={() => handleSelectView('tracker')}
                 />
                 <CatalogSection
                   products={products}
@@ -218,10 +226,10 @@ export default function App() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-xs text-ink/65">
-            <button onClick={() => setActiveView('store')} className="hover:text-ink">
+            <button onClick={() => handleSelectView('store')} className="hover:text-ink">
               Species Catalog
             </button>
-            <button onClick={() => setActiveView('tracker')} className="hover:text-ink">
+            <button onClick={() => handleSelectView('tracker')} className="hover:text-ink">
               Order Tracker
             </button>
           </div>

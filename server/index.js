@@ -49,6 +49,11 @@ app.use((_req, res, next) => {
   next();
 });
 
+app.use(['/api/admin', '/api/orders', '/api/intakes'], (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 app.use(
   cors({
     origin: allowedOrigins.length > 0 ? allowedOrigins : false,
@@ -126,6 +131,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const wantsAll = req.query.all === 'true';
     if (wantsAll) {
+      res.setHeader('Cache-Control', 'no-store');
       const session = verifySessionToken(extractToken(req));
       if (!session) {
         return res.status(401).json({
@@ -142,6 +148,7 @@ app.post(
   '/api/products',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const newProduct = await createProduct(req.body);
     res.status(201).json(newProduct);
   })
@@ -151,6 +158,7 @@ app.patch(
   '/api/products/:id',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const product = await updateProduct(req.params.id, req.body);
     res.json(product);
   })
@@ -219,6 +227,7 @@ app.patch(
   '/api/orders/:id/decision',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const { status, ownerNotes, trackingRef } = req.body || {};
     const result = await decideOrder(req.params.id, {
       status,
@@ -233,6 +242,7 @@ app.get(
   '/api/intakes',
   requireAdmin,
   asyncHandler(async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const intakes = await listIntakes();
     res.json(intakes);
   })
@@ -242,6 +252,7 @@ app.post(
   '/api/intakes',
   requireAdmin,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const result = await createIntake(req.body);
     res.status(201).json(result);
   })
