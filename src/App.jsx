@@ -71,7 +71,7 @@ export default function App() {
       const prods = await api.getProducts(false);
       setProducts(Array.isArray(prods) ? prods : []);
     } catch (err) {
-      console.error('Failed loading KULM catalog:', err);
+      console.error('Failed loading Bambooship catalog:', err);
     } finally {
       setLoading(false);
     }
@@ -167,7 +167,7 @@ export default function App() {
           <div className="mx-auto flex max-w-7xl items-center justify-center py-32">
             <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink/50">
               <span className="h-2 w-2 animate-ping rounded-full bg-[#3E5641]" />
-              Loading KULM Yard Inventory...
+              Loading Bambooship Yard Inventory...
             </div>
           </div>
         ) : (
@@ -220,7 +220,7 @@ export default function App() {
       <footer className="border-t border-ink/10 bg-[#ECE8DD]/60 py-10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
-            <p className="font-serif text-xl text-ink">KULM Bamboo Procurement House</p>
+            <p className="font-serif text-xl text-ink">Bambooship Procurement House</p>
             <p className="mt-1 text-xs text-ink/60">
               Aggregating graded culms from regional growers for builders, architects, and agencies.
             </p>

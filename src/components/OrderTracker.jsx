@@ -26,7 +26,7 @@ const STATUS_META = {
     badge: 'bg-[#3E5641]/15 text-[#3E5641] border-[#3E5641]/30',
     icon: CheckCircle2,
     step: 3,
-    desc: 'Approved by KULM owner. Yard stock is reserved and preparing for dispatch.',
+    desc: 'Approved by Bambooship owner. Yard stock is reserved and preparing for dispatch.',
   },
   DISPATCHED: {
     label: 'Dispatched to Site',
@@ -40,7 +40,7 @@ const STATUS_META = {
     badge: 'bg-[#B5533C]/15 text-[#B5533C] border-[#B5533C]/30',
     icon: XCircle,
     step: 3,
-    desc: 'Your requisition requires revision or could not be fulfilled as submitted. Contact the KULM owner desk for details.',
+    desc: 'Your requisition requires revision or could not be fulfilled as submitted. Contact the Bambooship owner desk for details.',
   },
 };
 
@@ -81,7 +81,7 @@ export default function OrderTracker({
     if (!cleanToken) {
       setOrder(null);
       setError(
-        'Enter your private Tracking Token alongside the Order Reference ID. For older orders placed before tracking tokens were issued, please contact the KULM Owner Desk with your order reference and buyer email for verified status.'
+        'Enter your private Tracking Token alongside the Order Reference ID. For older orders placed before tracking tokens were issued, please contact the Bambooship Owner Desk with your order reference and buyer email for verified status.'
       );
       return;
     }
@@ -366,7 +366,7 @@ export default function OrderTracker({
         )}
 
         <p className="mt-6 text-xs text-ink/55">
-          Need status on an older requisition placed before tracking tokens were issued? Contact the KULM Owner Desk with your order reference ID and buyer email for manual verification.
+          Need status on an older requisition placed before tracking tokens were issued? Contact the Bambooship Owner Desk with your order reference ID and buyer email for manual verification.
         </p>
       </motion.div>
     </section>

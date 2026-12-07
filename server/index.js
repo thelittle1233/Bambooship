@@ -84,7 +84,7 @@ const orderLookupLimiter = createRateLimiter({
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'kulm-bamboo-api' });
+  res.json({ ok: true, service: 'bambooship-api' });
 });
 
 app.get('/api/admin/session', (req, res) => {
@@ -283,7 +283,7 @@ app.use((err, _req, res, _next) => {
 
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
-    console.log(`KULM Bamboo API running on http://localhost:${PORT}`);
+    console.log(`Bambooship API running on http://localhost:${PORT}`);
   });
 }
 

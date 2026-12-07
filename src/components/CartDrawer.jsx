@@ -178,7 +178,7 @@ export default function CartDrawer({
                       </div>
                     </div>
                     <p className="mt-3 text-xs leading-relaxed text-ink/75">
-                      Your bamboo order has been sent directly to the KULM owner desk for stock verification and approval. Once approved, yard allocation and dispatch scheduling begin immediately.
+                      Your bamboo order has been sent directly to the Bambooship owner desk for stock verification and approval. Once approved, yard allocation and dispatch scheduling begin immediately.
                     </p>
                   </div>
 

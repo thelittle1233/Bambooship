@@ -104,7 +104,7 @@ export default function AdminPortal({ onNavigateStore }) {
             Back to Storefront
           </button>
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink/50">
-            KULM · Restricted Operations
+            Bambooship · Restricted Operations
           </span>
         </div>
 
@@ -124,7 +124,7 @@ export default function AdminPortal({ onNavigateStore }) {
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6C98B]">
                     Owner Authentication
                   </span>
-                  <h1 className="font-serif text-2xl text-white">KULM Admin Portal</h1>
+                  <h1 className="font-serif text-2xl text-white">Bambooship Admin Portal</h1>
                 </div>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-white/70">
@@ -184,7 +184,7 @@ export default function AdminPortal({ onNavigateStore }) {
         </motion.div>
 
         <p className="text-center font-mono text-[10px] uppercase tracking-widest text-ink/40">
-          KULM Wholesale Bamboo Supply · Secured Admin Route (/admin)
+          Bambooship Wholesale Bamboo Supply · Secured Admin Route (/admin)
         </p>
       </div>
     );
@@ -199,7 +199,7 @@ export default function AdminPortal({ onNavigateStore }) {
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
-              <span className="font-serif text-xl tracking-tight text-white">KULM Admin</span>
+              <span className="font-serif text-xl tracking-tight text-white">Bambooship Admin</span>
               <span className="ml-2.5 hidden font-mono text-[10px] uppercase tracking-[0.18em] text-[#E6C98B] sm:inline">
                 Signed in as {session.username}
               </span>

@@ -1,4 +1,4 @@
-# KULM — Wholesale Bamboo Procurement Platform
+# Bambooship — Wholesale Bamboo Procurement Platform
 
 A modern wholesale bamboo storefront with volume-tier ordering, order status tracking, and a credential-protected `/admin` approval & grower ledger portal.
 

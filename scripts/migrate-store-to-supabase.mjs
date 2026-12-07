@@ -201,7 +201,7 @@ async function run() {
     0
   );
 
-  console.log('KULM Store Snapshot Summary:');
+  console.log('Bambooship Store Snapshot Summary:');
   console.log(`- Mode:           ${FORCE_OVERWRITE ? 'FORCE OVERWRITE' : 'NON-DESTRUCTIVE (insert-only on conflict)'}`);
   console.log(`- Products:       ${productRows.length}`);
   console.log(`- Orders:         ${orderRows.length} (${totalOrderItems} order items)`);

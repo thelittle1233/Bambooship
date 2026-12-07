@@ -126,7 +126,7 @@ export default function HeroSection({
               <div className="group my-5 overflow-hidden rounded-xl border border-white/10 bg-[#18211B] relative">
                 <img
                   src="/images/cat-structural-moso.jpg"
-                  alt="Stacked graded Moso structural bamboo culms at KULM yard"
+                  alt="Stacked graded Moso structural bamboo culms at Bambooship yard"
                   className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-architectural group-hover:scale-[1.04]"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#181A17]/85 via-[#181A17]/30 to-transparent p-3.5">

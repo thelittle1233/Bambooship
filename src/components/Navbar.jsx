@@ -33,7 +33,7 @@ export default function Navbar({
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="font-serif text-2xl tracking-tight text-ink">KULM</span>
+              <span className="font-serif text-2xl tracking-tight text-ink">Bambooship</span>
               <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-ink/50 sm:inline">
                 Wholesale Supply
               </span>
